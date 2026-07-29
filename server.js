@@ -16,6 +16,8 @@ import heroRoutes from './routes/heroRoutes.js';
 import contactRoutes from './routes/contactRoutes.js';
 import advertiseRoutes from './routes/advertiseRoutes.js';
 import featuredRoutes from './routes/featuredRoutes.js';
+import audioRoutes from './routes/audioRoutes.js';
+
 
 
 
@@ -67,6 +69,8 @@ app.use('/api/hero', heroRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/advertise', advertiseRoutes);
 app.use('/api/featured', featuredRoutes);
+app.use('/api/audio', audioRoutes);
+
 
 
 
