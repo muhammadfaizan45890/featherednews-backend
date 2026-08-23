@@ -10,7 +10,6 @@ passport.use(
       callbackURL:
         "https://featherednews.up.railway.app/auth/google/callback",
     },
-
     async (accessToken, refreshToken, profile, done) => {
       try {
         // Get Google user information safely
