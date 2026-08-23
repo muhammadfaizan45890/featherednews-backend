@@ -1,89 +1,193 @@
-import express from "express";
 import "dotenv/config";
+
+import express from "express";
 import cors from "cors";
 import passport from "passport";
 import path from "path";
 import { fileURLToPath } from "url";
 
 import connectDB from "./database/db.js";
+
 import userRoute from "./routes/userRoute.js";
 import authRoute from "./routes/authRoute.js";
 import adminRoute from "./routes/adminRoute.js";
 import postRoutes from "./routes/postRoutes.js";
 import commentRoutes from "./routes/commentRoutes.js";
 import commentActionsRoutes from "./routes/commentActionsRoutes.js";
-import heroRoutes from './routes/heroRoutes.js';
-import contactRoutes from './routes/contactRoutes.js';
-import advertiseRoutes from './routes/advertiseRoutes.js';
-import featuredRoutes from './routes/featuredRoutes.js';
-import audioRoutes from './routes/audioRoutes.js';
+import heroRoutes from "./routes/heroRoutes.js";
+import contactRoutes from "./routes/contactRoutes.js";
+import advertiseRoutes from "./routes/advertiseRoutes.js";
+import featuredRoutes from "./routes/featuredRoutes.js";
+import audioRoutes from "./routes/audioRoutes.js";
 
-
-
-
-
-
+// Passport Google Strategy
 import "./config/passport.js";
 
 // ------------------------------------------------------------
-// 1. Setup __dirname for ES modules
+// 1. Setup __dirname for ES Modules
 // ------------------------------------------------------------
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// ------------------------------------------------------------
+// 2. Create Express App
+// ------------------------------------------------------------
+
 const app = express();
+
 const PORT = process.env.PORT || 5000;
 
 // ------------------------------------------------------------
-// 2. Middleware (order matters)
+// 3. Allowed Frontend URLs
 // ------------------------------------------------------------
+
+const allowedOrigins = [
+  "https://featherednews.vercel.app",
+  "http://localhost:5173",
+];
+
+// Add CLIENT_URL from Railway environment if it exists
+if (process.env.CLIENT_URL) {
+  allowedOrigins.push(process.env.CLIENT_URL);
+}
+
+// Remove duplicates
+const uniqueOrigins = [...new Set(allowedOrigins)];
+
+// ------------------------------------------------------------
+// 4. CORS
+// ------------------------------------------------------------
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "https://featherednews-frontend.vercel.app",
+    origin: function (origin, callback) {
+      // Allow requests without an origin
+      // Example: Postman, server-to-server requests
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      if (uniqueOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      console.log("❌ CORS blocked:", origin);
+
+      return callback(
+        new Error(`CORS policy: Origin ${origin} is not allowed`)
+      );
+    },
+
     credentials: true,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], // ✅ added "PATCH"
-    allowedHeaders: ["Content-Type", "Authorization"],
+
+    methods: [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS",
+    ],
+
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+    ],
   })
 );
 
+// ------------------------------------------------------------
+// 5. Body Parsers
+// ------------------------------------------------------------
+
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// ------------------------------------------------------------
+// 6. Passport
+// ------------------------------------------------------------
+
 app.use(passport.initialize());
 
-// ✅ Serve static folders
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-app.use("/upload", express.static(path.join(__dirname, "upload")));
-app.use("/files", express.static(path.join(__dirname, "public/files")));
+// ------------------------------------------------------------
+// 7. Static Files
+// ------------------------------------------------------------
+
+app.use(
+  "/uploads",
+  express.static(path.join(__dirname, "uploads"))
+);
+
+app.use(
+  "/upload",
+  express.static(path.join(__dirname, "upload"))
+);
+
+app.use(
+  "/files",
+  express.static(path.join(__dirname, "public/files"))
+);
 
 // ------------------------------------------------------------
-// 3. Routes (no duplicates)
+// 8. Routes
 // ------------------------------------------------------------
+
+// Authentication
 app.use("/auth", authRoute);
+
+// Users
 app.use("/user", userRoute);
+
+// Admin
 app.use("/admin", adminRoute);
 
-// ── Post & Comment routes ─────────────────────────────
-app.use("/api/posts", postRoutes);                 // CRUD: /api/posts
-app.use("/api/posts/:postId/comments", commentRoutes); // List & add comments: /api/posts/:postId/comments
-app.use("/api/comments", commentActionsRoutes);   // /api/comments/:commentId/like etc.
-app.use('/api/hero', heroRoutes);
-app.use('/api/contact', contactRoutes);
-app.use('/api/advertise', advertiseRoutes);
-app.use('/api/featured', featuredRoutes);
-app.use('/api/audio', audioRoutes);
+// Posts
+app.use("/api/posts", postRoutes);
 
+// Comments
+app.use(
+  "/api/posts/:postId/comments",
+  commentRoutes
+);
 
+// Comment actions
+app.use(
+  "/api/comments",
+  commentActionsRoutes
+);
 
+// Hero
+app.use("/api/hero", heroRoutes);
 
+// Contact
+app.use("/api/contact", contactRoutes);
 
+// Advertise
+app.use("/api/advertise", advertiseRoutes);
 
-// Health check
+// Featured
+app.use("/api/featured", featuredRoutes);
+
+// Audio
+app.use("/api/audio", audioRoutes);
+
+// ------------------------------------------------------------
+// 9. Health Check
+// ------------------------------------------------------------
+
 app.get("/", (req, res) => {
-  res.status(200).json({ status: "ok", message: "Server running" });
+  res.status(200).json({
+    success: true,
+    status: "ok",
+    message: "Feathered News API is running",
+  });
 });
 
 // ------------------------------------------------------------
-// 4. 404 handler – catch unknown routes
+// 10. 404 Handler
 // ------------------------------------------------------------
+
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -92,11 +196,21 @@ app.use((req, res) => {
 });
 
 // ------------------------------------------------------------
-// 5. Global error handler
+// 11. Global Error Handler
 // ------------------------------------------------------------
-app.use((err, req, res, next) => {
-  console.error("Unhandled error:", err);
 
+app.use((err, req, res, next) => {
+  console.error("❌ Unhandled Error:", err);
+
+  // CORS error
+  if (err.message?.startsWith("CORS policy")) {
+    return res.status(403).json({
+      success: false,
+      message: err.message,
+    });
+  }
+
+  // Multer error
   if (err.name === "MulterError") {
     return res.status(400).json({
       success: false,
@@ -104,7 +218,8 @@ app.use((err, req, res, next) => {
     });
   }
 
-  res.status(500).json({
+  // General error
+  return res.status(500).json({
     success: false,
     message:
       process.env.NODE_ENV === "production"
@@ -114,28 +229,61 @@ app.use((err, req, res, next) => {
 });
 
 // ------------------------------------------------------------
-// 6. Start server
+// 12. Start Server
 // ------------------------------------------------------------
+
 const startServer = async () => {
   try {
+    // Connect MongoDB
     await connectDB();
+
     console.log("✅ Database connected");
-    console.log(`🔧 CLIENT_URL: ${process.env.CLIENT_URL || "https://muhammadfaizan45890-featherednews-f.vercel.app"}`);
+
     console.log(
-      `🔑 Google OAuth: ${process.env.GOOGLE_CLIENT_ID ? "Loaded ✅" : "Missing ❌"}`
+      `🌐 CLIENT_URL: ${
+        process.env.CLIENT_URL || "Not configured"
+      }`
     );
+
+    console.log(
+      `🔑 Google Client ID: ${
+        process.env.GOOGLE_CLIENT_ID
+          ? "Loaded ✅"
+          : "Missing ❌"
+      }`
+    );
+
+    console.log(
+      `🔐 Google Client Secret: ${
+        process.env.GOOGLE_CLIENT_SECRET
+          ? "Loaded ✅"
+          : "Missing ❌"
+      }`
+    );
+
+    console.log(
+      `↩️ Google Callback URL: ${
+        process.env.GOOGLE_CALLBACK_URL ||
+        "Not configured"
+      }`
+    );
+
     app.listen(PORT, () => {
-      console.log(`🚀 Server listening on port ${PORT}`);
+      console.log(
+        `🚀 Server running on port ${PORT}`
+      );
     });
   } catch (error) {
-    console.error("❌ Failed to start server:", error);
+    console.error(
+      "❌ Failed to start server:",
+      error
+    );
+
     process.exit(1);
   }
 };
 
 startServer();
-
-
 
 
 
