@@ -9,6 +9,7 @@ passport.use(
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
       callbackURL: "https://featherednews.up.railway.app/auth/google/callback",
     },
+    
     async (accessToken, refreshToken, profile, cb) => {
       try {
         const email = profile.emails[0].value;
