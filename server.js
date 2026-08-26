@@ -19,6 +19,8 @@ import contactRoutes from "./routes/contactRoutes.js";
 import advertiseRoutes from "./routes/advertiseRoutes.js";
 import featuredRoutes from "./routes/featuredRoutes.js";
 import audioRoutes from "./routes/audioRoutes.js";
+import adRoutes from './routes/adRoutes.js'
+
 
 // Passport Google Strategy
 import "./config/passport.js";
@@ -171,6 +173,8 @@ app.use("/api/featured", featuredRoutes);
 
 // Audio
 app.use("/api/audio", audioRoutes);
+app.use('/api/ads', adRoutes);           // Ad content (banners)
+
 
 // ------------------------------------------------------------
 // 9. Health Check
