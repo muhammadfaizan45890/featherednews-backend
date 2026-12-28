@@ -16,6 +16,18 @@ export const isAuthenticated = async (req, res, next) => {
     }
 
     const token = authHeader.split(" ")[1];
+
+    console.log(
+      "🔍 AUTH → SECRET_KEY prefix:",
+      process.env.SECRET_KEY?.slice(0, 8),
+      "| token prefix:",
+      token?.slice(0, 20)
+    );
+
+    if (!process.env.SECRET_KEY) {
+      console.error("❌ SECRET_KEY is missing from .env!");
+    }
+
     const decoded = jwt.verify(token, process.env.SECRET_KEY);
     const user = await User.findById(decoded.id).select("-password");
 
@@ -31,6 +43,15 @@ export const isAuthenticated = async (req, res, next) => {
 
     next();
   } catch (error) {
+    console.error("🔥 AUTH FAILED:", {
+      name: error.name,
+      message: error.message,
+      secretLoaded: !!process.env.SECRET_KEY,
+      secretPrefix: process.env.SECRET_KEY?.slice(0, 8),
+      tokenLength: req.headers.authorization?.split(" ")[1]?.length,
+      tokenPrefix: req.headers.authorization?.split(" ")[1]?.slice(0, 20),
+    });
+
     if (error.name === "TokenExpiredError") {
       return res.status(401).json({
         success: false,
@@ -56,7 +77,6 @@ export const isAuthenticated = async (req, res, next) => {
 //        ADMIN AUTHORIZATION
 // ================================
 export const isAdmin = (req, res, next) => {
-  // Ensure user is authenticated first (isAuthenticated should run before this)
   if (!req.user) {
     return res.status(401).json({
       success: false,
@@ -64,7 +84,13 @@ export const isAdmin = (req, res, next) => {
     });
   }
 
-  // Check if user has admin role
+  console.log(
+    "👮 isAdmin check → role:",
+    req.user.role,
+    "| userId:",
+    req.user._id
+  );
+
   if (req.user.role !== "admin") {
     return res.status(403).json({
       success: false,
