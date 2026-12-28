@@ -44,6 +44,7 @@ const PostSchema = new mongoose.Schema(
     authorName: {
       type: String,
       trim: true,
+      default: 'Admin',
     },
     isPublished: {
       type: Boolean,
@@ -80,4 +81,4 @@ PostSchema.pre('save', async function (next) {
   }
 });
 
-export const Post = mongoose.model('Post', PostSchema);
+export const Post = mongoose.model('Post', PostSchema); 
