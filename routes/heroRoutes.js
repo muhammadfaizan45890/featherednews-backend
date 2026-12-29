@@ -6,6 +6,7 @@ import {
   updateHeroSlide,
   deleteHeroSlide,
   reorderSlides,
+  uploadHeroImage,
 } from '../controllers/heroController.js';
 import { isAuthenticated, isAdmin } from '../middleware/isAuthenticated.js';
 
@@ -16,9 +17,31 @@ router.get('/', getHeroSlides);
 
 // ─── Admin ──────────────────────────────────────────
 router.get('/admin', isAuthenticated, isAdmin, getAllSlides);
-router.post('/', isAuthenticated, isAdmin, createHeroSlide);
-router.put('/:id', isAuthenticated, isAdmin, updateHeroSlide);
-router.patch('/:id', isAuthenticated, isAdmin, updateHeroSlide);
+
+router.post(
+  '/',
+  isAuthenticated,
+  isAdmin,
+  uploadHeroImage,
+  createHeroSlide
+);
+
+router.put(
+  '/:id',
+  isAuthenticated,
+  isAdmin,
+  uploadHeroImage,
+  updateHeroSlide
+);
+
+router.patch(
+  '/:id',
+  isAuthenticated,
+  isAdmin,
+  uploadHeroImage,
+  updateHeroSlide
+);
+
 router.delete('/:id', isAuthenticated, isAdmin, deleteHeroSlide);
 router.post('/reorder', isAuthenticated, isAdmin, reorderSlides);
 
