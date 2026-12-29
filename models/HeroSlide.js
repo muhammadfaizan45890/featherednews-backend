@@ -48,7 +48,6 @@ const HeroSlideSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Index for sorting
 HeroSlideSchema.index({ order: 1 });
 
 export const HeroSlide = mongoose.model('HeroSlide', HeroSlideSchema);
